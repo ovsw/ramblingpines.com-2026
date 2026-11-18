@@ -45,7 +45,9 @@ The Studio uses `studio/.env.local` to preview the local Website. A production
 Studio build uses the deployed Website URL in `studio/.env.production`. Before
 deploying again, add SANITY_STUDIO_APP_ID to that production file and commit
 it so every checkout updates the same hosted Studio. The first deployment of a
-new project creates the ID: run `pnpm deploy:studio --first` once.
+new project creates the ID: run `pnpm deploy:studio --first` once. It
+deploys to the Studio hostname setup saved as `SANITY_STUDIO_HOSTNAME` in
+`studio/.env.local`.
 
 Start both apps:
 
