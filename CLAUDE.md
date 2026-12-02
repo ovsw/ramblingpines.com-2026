@@ -9,6 +9,33 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Dev Server rules
 Before starting a development server, inspect the required port. If the exact server you need is already running there, reuse it.
 
+When Ovi needs a link that still works after your turn ends, start the
+worktree's servers with `pnpm dev:worktree --detach`. Stop them with
+`pnpm dev:stop --here`.
+
+## Links for Ovi to review or try
+
+Every page or block you ask Ovi to look at or try is a link into the local
+Studio's Presentation tool, one link per page:
+
+`http://localhost:<studio port>/presentation?preview=<page path>`
+
+For example,
+`http://localhost:3333/presentation?preview=/block-library/features/layout-488`.
+
+- Never give a plain Website link (`http://localhost:3000/...`) for review.
+  Most pages under review are drafts, and the Website shows a draft only in
+  draft mode, so the plain link is a 404 or shows the published page.
+  Presentation turns draft mode on, and click-to-edit works only there.
+- Never name a thing to try ("click-to-edit in Presentation") without the
+  link to the page it is on. With each link, say what to do on the page and
+  what Ovi should see if it works.
+- The ports are in `.worktree-ports.json` when the worktree has one;
+  otherwise 3000 for the Website and 3333 for the Studio.
+- Before you send a link, check that both servers answer on those ports.
+- Give the links again in every reply that asks for the check, the last one
+  included. An earlier reply having them does not count.
+
 ## Shell discipline and reporting observations
 
 The Bash tool's working directory **persists between calls**. A `cd` in one
