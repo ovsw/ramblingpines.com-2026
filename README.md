@@ -93,7 +93,7 @@ Website origin to your Sanity project's CORS settings, with credentials
 enabled. It uses `SANITY_AUTH_TOKEN` from `studio/.env.local`, adds only the
 missing origins, and leaves existing ones unchanged.
 
-On Linux, `pnpm dev:stop` lists this repository's development servers. Use
+On Linux and macOS, `pnpm dev:stop` lists this repository's development servers. Use
 `pnpm dev:stop --here` to stop the current worktree's servers, `--port 3001`
 to select a server, or `--all` to stop servers across this repository's
 registered worktrees. The shutdown tool requires Linux `/proc`.

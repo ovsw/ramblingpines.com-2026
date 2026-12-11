@@ -41,31 +41,48 @@ export function parseArgs(argv) {
   return options;
 }
 
+/** ps's elapsed time, `[[dd-]hh:]mm:ss`, in seconds. */
+export function elapsedSeconds(etime) {
+  const match = /^(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)$/.exec(etime);
+  if (!match) return 0;
+  const [, days = 0, hours = 0, minutes, seconds] = match;
+  return ((Number(days) * 24 + Number(hours)) * 60 + Number(minutes)) * 60 + Number(seconds);
+}
+
 async function listProcesses() {
+  // `-A` and `etime` are the spellings both procps (Linux) and macOS's ps
+  // take: macOS has no `etimes`, and its `-e` prints the environment.
   const { stdout } = await execFileAsync("ps", [
-    "-eo",
-    "pid=,ppid=,pgid=,rss=,etimes=,args=",
+    "-A",
+    "-o",
+    "pid=,ppid=,pgid=,rss=,etime=,args=",
   ], { maxBuffer: 16 * 1024 * 1024 });
   const processes = new Map();
   for (const line of stdout.split("\n")) {
-    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+(.*)$/.exec(line);
+    const match = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\d+)\s+([\d:-]+)\s+(.*)$/.exec(line);
     if (!match) continue;
-    const [, pid, ppid, pgid, rss, etimes, args] = match;
+    const [, pid, ppid, pgid, rss, etime, args] = match;
     processes.set(Number(pid), {
       pid: Number(pid),
       ppid: Number(ppid),
       pgid: Number(pgid),
       rssKb: Number(rss),
-      seconds: Number(etimes),
+      seconds: elapsedSeconds(etime),
       args,
     });
   }
   return processes;
 }
 
+const isLinux = process.platform === "linux";
+
 async function readCwd(pid) {
   try {
-    return await readlink(`/proc/${pid}/cwd`);
+    if (isLinux) return await readlink(`/proc/${pid}/cwd`);
+    // macOS has no /proc: lsof prints the directory as an `n<path>` line.
+    const { stdout } = await execFileAsync("lsof", ["-a", "-p", String(pid), "-d", "cwd", "-Fn"]);
+    const cwd = stdout.split("\n").find((line) => line.startsWith("n"))?.slice(1);
+    return cwd ? await realpath(cwd) : undefined;
   } catch {
     return undefined;
   }
@@ -190,6 +207,16 @@ function alive(pid) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function processIdentity(pid) {
+  if (!isLinux) {
+    // macOS: the start time ps prints tells a process from a later one that
+    // took its pid.
+    try {
+      const { stdout } = await execFileAsync("ps", ["-o", "lstart=", "-p", String(pid)]);
+      return stdout.trim() || undefined;
+    } catch {
+      return undefined;
+    }
+  }
   try {
     const value = await readFile(`/proc/${pid}/stat`, "utf8");
     return value.slice(value.lastIndexOf(")") + 2).split(" ")[19];
@@ -226,7 +253,7 @@ async function stopServers(servers) {
 }
 
 async function main() {
-  if (process.platform !== "linux") throw new Error("dev:stop supports Linux only (requires /proc and procps ps).");
+  if (!["linux", "darwin"].includes(process.platform)) throw new Error("dev:stop supports Linux and macOS only (it reads processes with ps, and /proc or lsof).");
   const options = parseArgs(process.argv.slice(2));
   const servers = await findServers(await listProcesses(), await registeredWorktrees(repoRoot));
   const wantsStop = options.all || options.here || options.orphans || options.ports.length > 0;
