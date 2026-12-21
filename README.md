@@ -133,7 +133,9 @@ Unseed removes only marked Starter sample documents and the bundled Starter samp
 The section library is minimal on purpose: a Rich Text section and a Scaffold
 placeholder. Each project copy adds its own sections with
 `pnpm page-builder:new <name>`; see `docs/agents/page-builder.md` for
-generation, previews, registration, and the Scaffold workflow.
+generation, previews, registration, and the Scaffold workflow. The current
+list of sections, with what each one is for, is in `docs/content-model.md`
+under "Section library".
 
 Pages accept nested slugs such as `about/our-team`.
 SEO sharing always uses a generated branded card. The selected sharing photo
