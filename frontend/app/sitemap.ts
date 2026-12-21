@@ -1,5 +1,6 @@
 import { MetadataRoute } from "next";
 import { groq } from "next-sanity";
+import { withTrailingSlash } from "@/lib/routes";
 import { getDynamicFetchOptions, sanityFetchMetadata } from "@/sanity/lib/live";
 
 const SITEMAP_QUERY = groq`*[
@@ -19,5 +20,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     params: { baseUrl: process.env.NEXT_PUBLIC_SITE_URL! },
     perspective,
   });
-  return (data || []) as MetadataRoute.Sitemap;
+  const origin = new URL(process.env.NEXT_PUBLIC_SITE_URL!).origin;
+  return ((data || []) as MetadataRoute.Sitemap).map((entry) => ({
+    ...entry,
+    url: origin + withTrailingSlash(new URL(entry.url).pathname),
+  }));
 }

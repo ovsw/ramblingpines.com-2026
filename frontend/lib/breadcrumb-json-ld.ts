@@ -21,7 +21,7 @@ function normalizeSiteUrl(siteUrl: string) {
 function normalizePath(path: string) {
   const cleanPath = path.trim();
   if (cleanPath === "/") return "/";
-  return `/${cleanPath.replace(/^\/+|\/+$/g, "")}`;
+  return `/${cleanPath.replace(/^\/+|\/+$/g, "")}/`;
 }
 
 export function createBreadcrumbJsonLd(

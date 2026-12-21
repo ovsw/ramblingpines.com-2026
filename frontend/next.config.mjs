@@ -15,6 +15,9 @@ const nextConfig = {
   outputFileTracingIncludes: {
     "/api/og/**/*": ["./public/brand/**/*"],
   },
+  // Every indexed URL of the old site ends with a slash. Next.js serves that
+  // form and redirects the form without it.
+  trailingSlash: true,
   cacheComponents: true,
   cacheLife: { default: sanity },
   async redirects() {

@@ -6,7 +6,19 @@ import {
   isReservedPagePath,
   normalizePublicPath,
   pagePath,
+  withTrailingSlash,
 } from "./content-routes.ts";
+
+test("gives an internal path its public form with an ending slash", () => {
+  assert.equal(withTrailingSlash("/"), "/");
+  assert.equal(withTrailingSlash("/about"), "/about/");
+  assert.equal(withTrailingSlash("/about/"), "/about/");
+  assert.equal(withTrailingSlash("/programs/day-camp"), "/programs/day-camp/");
+  assert.equal(withTrailingSlash("/about?a=1#top"), "/about/?a=1#top");
+  assert.equal(withTrailingSlash("/about#top"), "/about/#top");
+  assert.equal(withTrailingSlash("/sitemap.xml"), "/sitemap.xml");
+  assert.equal(withTrailingSlash("https://example.com/a"), "https://example.com/a");
+});
 
 test("resolves every routed document type without an ending slash", () => {
   assert.equal(pagePath("/about/"), "/about");

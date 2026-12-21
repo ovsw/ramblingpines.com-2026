@@ -11,8 +11,8 @@ import { verifyOgImageSignature } from "./og-image";
 
 describe("page OG image URLs", () => {
   it.each<[PageOgImageTarget, string]>([
-    [{ kind: "home" }, "/api/og/page/home"],
-    [{ kind: "page", slug: "about/jordan" }, "/api/og/page/page/about/jordan"],
+    [{ kind: "home" }, "/api/og/page/home/"],
+    [{ kind: "page", slug: "about/jordan" }, "/api/og/page/page/about/jordan/"],
   ])("builds a signed, finite URL for %j", (target, pathname) => {
     const title = "Useful guidance";
     const url = new URL(

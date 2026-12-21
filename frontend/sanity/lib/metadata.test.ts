@@ -41,7 +41,7 @@ describe("generatePageMetadata", () => {
         { width: 1200, height: 630, alt: "About | About Example Company" },
       ],
     });
-    expect(url.pathname).toBe("/api/og/page/page/about");
+    expect(url.pathname).toBe("/api/og/page/page/about/");
     expect(metadata.twitter).toMatchObject({
       card: "summary_large_image",
       title: "About | About Example Company",
@@ -89,7 +89,7 @@ describe("generatePageMetadata", () => {
     });
     const withoutPhoto = generatePageMetadata({ page, path: "/about" });
     expect(new URL(withPhoto.openGraph.images[0].url).pathname).toBe(
-      "/api/og/page/page/about",
+      "/api/og/page/page/about/",
     );
     expect(withPhoto.openGraph.images[0].url).not.toBe(
       withoutPhoto.openGraph.images[0].url,

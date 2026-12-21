@@ -1,5 +1,6 @@
 import { defineLocations, defineDocuments } from "sanity/presentation";
 import type { PresentationPluginOptions } from "sanity/presentation";
+import { withTrailingSlash } from "../../shared/content-routes.ts";
 import { ROOT_SLUG_FILTER } from "../../shared/root-slug-filter.ts";
 import { resolveContentPath } from "./routes.ts";
 
@@ -13,7 +14,8 @@ export const resolve: PresentationPluginOptions["resolve"] = {
         slug: "slug.current",
       },
       resolve: (doc) => {
-        const href = resolveContentPath(doc?.slug);
+        const path = resolveContentPath(doc?.slug);
+        const href = path ? withTrailingSlash(path) : null;
         return {
           locations: href ? [{ title: doc?.title || "Untitled", href }] : [],
         };
@@ -32,7 +34,9 @@ export const resolve: PresentationPluginOptions["resolve"] = {
       filter: `_id == 'homePage' && _type == 'homePage'`,
     },
     {
-      route: "/:slug(.+)",
+      // The Website URL ends with a slash. The first pattern keeps that slash
+      // out of the slug; the second covers a URL without it.
+      route: ["/:slug(.+)/", "/:slug(.+)"],
       filter: `_type == 'page' && ${ROOT_SLUG_FILTER}`,
     },
   ]),

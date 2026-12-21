@@ -43,6 +43,21 @@ export function normalizePublicPath(value?: string | null) {
   return segments.length ? `/${segments.join("/")}` : "/";
 }
 
+/**
+ * The public form of an internal path: it ends with a slash, as every indexed
+ * URL of the old site does. File paths (`/sitemap.xml`) stay as they are, and
+ * a query string or fragment stays after the slash. `trailingSlash` in the
+ * Next.js config serves this form and redirects the other one to it.
+ */
+export function withTrailingSlash(value: string) {
+  const suffixStart = value.search(/[?#]/);
+  const path = suffixStart === -1 ? value : value.slice(0, suffixStart);
+  const suffix = suffixStart === -1 ? "" : value.slice(suffixStart);
+  if (!path.startsWith("/") || path.endsWith("/")) return value;
+  const lastSegment = path.slice(path.lastIndexOf("/") + 1);
+  return lastSegment.includes(".") ? value : `${path}/${suffix}`;
+}
+
 /** Paths owned by the application rather than an editor-created document. */
 export function isApplicationPath(value?: string | null) {
   const path = normalizePublicPath(value);

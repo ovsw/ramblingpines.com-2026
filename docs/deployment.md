@@ -67,7 +67,8 @@ Settings for each copy of the Starter:
 - Website variable `SANITY_REVALIDATE_SECRET`: a long random value, in Vercel
   (Production, sensitive) and in `frontend/.env.local`.
 - Function variable `REVALIDATE_TAGS_URL`:
-  `https://<production domain>/api/revalidate-tags`.
+  `https://<production domain>/api/revalidate-tags/`. Keep the ending slash:
+  the Website redirects every path without one.
 - Function variable `SANITY_REVALIDATE_SECRET`: the same value as the
   Website's.
 
@@ -80,7 +81,7 @@ already has a stack.
 pnpm --dir studio exec sanity blueprints init --project-id <project id>
 pnpm --dir studio exec sanity blueprints plan
 pnpm --dir studio exec sanity blueprints deploy
-pnpm --dir studio exec sanity functions env add invalidate-tags REVALIDATE_TAGS_URL https://<production domain>/api/revalidate-tags
+pnpm --dir studio exec sanity functions env add invalidate-tags REVALIDATE_TAGS_URL https://<production domain>/api/revalidate-tags/
 pnpm --dir studio exec sanity functions env add invalidate-tags SANITY_REVALIDATE_SECRET <secret>
 ```
 

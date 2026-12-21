@@ -7,7 +7,7 @@ import {
 } from "./breadcrumb-json-ld";
 
 describe("BreadcrumbJsonLd", () => {
-  it("builds canonical breadcrumb items without ending slashes", () => {
+  it("builds canonical breadcrumb items with ending slashes", () => {
     expect(
       createBreadcrumbJsonLd(
         [
@@ -31,13 +31,13 @@ describe("BreadcrumbJsonLd", () => {
           "@type": "ListItem",
           position: 2,
           name: "Programs",
-          item: "https://example.com/programs",
+          item: "https://example.com/programs/",
         },
         {
           "@type": "ListItem",
           position: 3,
           name: "Day Camp",
-          item: "https://example.com/programs/day-camp",
+          item: "https://example.com/programs/day-camp/",
         },
       ],
     });
