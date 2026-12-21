@@ -37,7 +37,11 @@ function FieldHelp({ id, label, text }: { id: string; label: string; text: strin
             type="button"
             className="text-muted-foreground hover:text-foreground focus-ring inline-flex size-6 items-center justify-center rounded-full"
             aria-label={`Help for ${label}`}
-            onClick={() => setOpen(true)}
+            // Without preventDefault the tooltip closes again on a tap.
+            onClick={(event) => {
+              event.preventDefault();
+              setOpen(true);
+            }}
           >
             <CircleHelp aria-hidden="true" className="size-4" />
           </button>
@@ -138,14 +142,30 @@ export default function FormsparkFormFields({
           if (isGroup) {
             const failed = groupError === field.key;
             return (
-              <fieldset key={field.key} aria-describedby={describedBy} className="grid gap-3">
-                <div className="flex items-center gap-1">
-                  <legend className="float-left text-base font-semibold">
-                    {field.label}
-                    {field.required ? <RequiredMark /> : null}
-                  </legend>
-                  <FieldHelp id={helpId} label={field.label} text={field.tooltip} />
-                </div>
+              <fieldset
+                key={field.key}
+                aria-describedby={describedBy}
+                className="grid gap-3"
+                onChange={() => {
+                  if (failed) setGroupError(null);
+                }}
+              >
+                {/* The legend must be the first child to name the group. */}
+                <legend className="text-base font-semibold">
+                  <span className="flex items-center gap-1">
+                    <span>
+                      {field.label}
+                      {field.required ? <RequiredMark /> : null}
+                      {field.required && field.type === "checkboxes" ? (
+                        <span className="sr-only">
+                          {" "}
+                          (required, choose at least one)
+                        </span>
+                      ) : null}
+                    </span>
+                    <FieldHelp id={helpId} label={field.label} text={field.tooltip} />
+                  </span>
+                </legend>
                 <div className="grid gap-2">
                   {field.options.map((option, index) => (
                     <label key={option} className="flex items-start gap-3 text-base">

@@ -13,8 +13,8 @@ const fields: FormsparkField[] = [
 ];
 const answers = { a: " pat@example.com ", b: ["Lifeguard", "Leadership Staff"], c: "  " };
 
-function okFetch(ok: boolean) {
-  return vi.fn(async () => ({ ok }) as Response);
+function statusFetch(status: number) {
+  return vi.fn(async () => ({ ok: status < 300, status }) as Response);
 }
 
 describe("readFormsparkFields", () => {
@@ -22,12 +22,14 @@ describe("readFormsparkFields", () => {
     expect(
       readFormsparkFields([
         { _key: "k1", label: " Town ", type: "unknown", example: "e.g. Princeton" },
+        { _key: "k3", label: "Country", example: "Egypt" },
         { _key: "k2", label: " ", type: "text" },
         { label: "Roles", type: "radio", options: ["Yes", null, " No "] },
       ]),
     ).toEqual([
       { key: "k1", label: "Town", type: "text", required: false, options: [], tooltip: "", example: "Princeton" },
-      { key: "field-2", label: "Roles", type: "radio", required: false, options: ["Yes", "No"], tooltip: "", example: "" },
+      { key: "k3", label: "Country", type: "text", required: false, options: [], tooltip: "", example: "Egypt" },
+      { key: "field-3", label: "Roles", type: "radio", required: false, options: ["Yes", "No"], tooltip: "", example: "" },
     ]);
   });
 });
@@ -41,16 +43,25 @@ describe("buildFormsparkPayload", () => {
   });
 });
 
+describe("buildFormsparkPayload with an unusual label", () => {
+  it("keeps an answer whose label is __proto__", () => {
+    const field: FormsparkField = { ...fields[0], key: "p", label: "__proto__" };
+    const payload = buildFormsparkPayload([field], { p: "kept" });
+    expect(JSON.parse(JSON.stringify(payload))).toEqual(JSON.parse('{"__proto__":"kept"}'));
+    expect(Object.keys(payload)).toEqual(["__proto__"]);
+  });
+});
+
 describe("submitFormsparkForm", () => {
   it("sends nothing when the honeypot is filled", async () => {
-    const fetcher = okFetch(true);
+    const fetcher = statusFetch(200);
     const result = await submitFormsparkForm({ answers, fetcher, fields, formId: "abc123", honeypot: "bot" });
     expect(result).toEqual({ status: "blocked" });
     expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("posts the answers to the form and reports success", async () => {
-    const fetcher = okFetch(true);
+    const fetcher = statusFetch(200);
     const result = await submitFormsparkForm({ answers, fetcher, fields, formId: "abc123", honeypot: "" });
     expect(result).toEqual({ status: "sent" });
     expect(fetcher).toHaveBeenCalledWith("https://submit-form.com/abc123", {
@@ -61,7 +72,12 @@ describe("submitFormsparkForm", () => {
   });
 
   it("reports failure when Formspark rejects the submission", async () => {
-    const result = await submitFormsparkForm({ answers, fetcher: okFetch(false), fields, formId: "abc123", honeypot: "" });
+    const result = await submitFormsparkForm({ answers, fetcher: statusFetch(422), fields, formId: "abc123", honeypot: "" });
+    expect(result).toEqual({ status: "failed" });
+  });
+
+  it("reports failure for a success status other than 200", async () => {
+    const result = await submitFormsparkForm({ answers, fetcher: statusFetch(204), fields, formId: "abc123", honeypot: "" });
     expect(result).toEqual({ status: "failed" });
   });
 

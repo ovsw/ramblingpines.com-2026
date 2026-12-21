@@ -1,4 +1,6 @@
+import { ClipboardList } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { hasExamplePrefix } from "../../../shared/form-example.ts";
 import sectionTheme from "./shared/section-theme";
 
 export const formsparkFieldTypes = [
@@ -22,6 +24,7 @@ export default defineType({
   name: "formsparkForm",
   title: "Formspark form",
   type: "object",
+  icon: ClipboardList,
   fields: [
     sectionTheme,
     defineField({ name: "title", type: "string" }),
@@ -33,9 +36,10 @@ export default defineType({
       description:
         "The ID of the form in Formspark. Formspark sends each submission to the inbox set for that form.",
       validation: (rule) =>
-        rule.required().regex(/^[A-Za-z0-9]{6,20}$/, {
-          name: "Formspark form ID",
-        }),
+        rule
+          .required()
+          .error("Add the Formspark form ID. Without it the form cannot send.")
+          .regex(/^[A-Za-z0-9]{6,20}$/, { name: "Formspark form ID" }),
     }),
     defineField({
       name: "fields",
@@ -46,6 +50,7 @@ export default defineType({
         rule
           .required()
           .min(1)
+          .error("Add at least one field. A form without fields does not show.")
           .custom((fields) => {
             const labels = ((fields ?? []) as Array<{ label?: string }>)
               .map((field) => field.label?.trim().toLowerCase())
@@ -63,14 +68,18 @@ export default defineType({
             defineField({
               name: "label",
               type: "string",
-              validation: (rule) => rule.required(),
+              validation: (rule) =>
+                rule
+                  .required()
+                  .error("Add a label. It names the answer in the email."),
             }),
             defineField({
               name: "type",
               type: "string",
               options: { list: [...formsparkFieldTypes] },
               initialValue: "text",
-              validation: (rule) => rule.required(),
+              validation: (rule) =>
+                rule.required().error("Choose the kind of answer."),
             }),
             defineField({
               name: "required",
@@ -87,7 +96,7 @@ export default defineType({
               validation: (rule) =>
                 rule.custom((value, context) =>
                   !choiceTypes.has(fieldType(context.parent)) ||
-                  (value?.length ?? 0) > 0
+                  ((value ?? []) as string[]).some((answer) => answer?.trim())
                     ? true
                     : "Add at least one answer.",
                 ),
@@ -99,7 +108,10 @@ export default defineType({
               rows: 2,
               description:
                 "Explains the field. The visitor opens it from the “?” button beside the label.",
-              validation: (rule) => rule.required(),
+              validation: (rule) =>
+                rule
+                  .required()
+                  .error("Add help text. Each field must explain itself."),
             }),
             defineField({
               name: "example",
@@ -110,7 +122,7 @@ export default defineType({
               hidden: ({ parent }) => !exampleTypes.has(fieldType(parent)),
               validation: (rule) =>
                 rule.custom((value) =>
-                  /^\s*e\.?g\.?/i.test(value ?? "")
+                  hasExamplePrefix(value)
                     ? "Leave out “e.g.”. The Website adds it."
                     : true,
                 ),

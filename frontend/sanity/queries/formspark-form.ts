@@ -7,7 +7,15 @@ export const formsparkFormQuery = groq`
     title,
     description,
     formId,
-    fields[]{_key, label, type, required, options, tooltip, example},
+    fields[]{
+      _key,
+      label,
+      type,
+      required,
+      options,
+      tooltip,
+      example
+    },
     submitLabel,
     successMessage
   }

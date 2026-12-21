@@ -1,3 +1,5 @@
+import { stripExamplePrefix } from "../../shared/form-example";
+
 export type FormsparkFieldType =
   "text" | "email" | "phone" | "textarea" | "select" | "radio" | "checkboxes";
 
@@ -59,9 +61,7 @@ export function readFormsparkFields(
           .filter(Boolean),
         tooltip: clean(field.tooltip ?? "").trim(),
         // The Website adds "e.g."; drop one an editor typed.
-        example: clean(field.example ?? "")
-          .trim()
-          .replace(/^e\.?g\.?[\s:,]*/i, ""),
+        example: stripExamplePrefix(clean(field.example ?? "")),
       },
     ];
   });
@@ -76,7 +76,8 @@ export function buildFormsparkPayload(
   fields: readonly FormsparkField[],
   answers: FormsparkAnswers,
 ) {
-  const payload: Record<string, string> = {};
+  // No prototype, so a label such as "__proto__" is an ordinary key.
+  const payload: Record<string, string> = Object.create(null);
   for (const field of fields) {
     const answer = answers[field.key];
     const value = (Array.isArray(answer) ? answer.join(", ") : (answer ?? ""))
@@ -113,7 +114,8 @@ export async function submitFormsparkForm({
         body: JSON.stringify(buildFormsparkPayload(fields, answers)),
       },
     );
-    return { status: response.ok ? "sent" : "failed" };
+    // Formspark answers an accepted submission with 200.
+    return { status: response.status === 200 ? "sent" : "failed" };
   } catch {
     return { status: "failed" };
   }
