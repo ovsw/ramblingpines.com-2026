@@ -1,6 +1,7 @@
 import { validateYouTubeUrl } from "../../validation/embed-urls";
 import { ImageIcon, MessageSquareQuoteIcon, Table2Icon } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { requiredText } from "../../validation/required-text";
 import RichTextTableInput from "../../inputs/rich-text-table-input";
 
 export default defineType({
@@ -69,6 +70,11 @@ export default defineType({
       type: "image",
       icon: ImageIcon,
       options: { hotspot: true },
+      validation: (rule) =>
+        rule
+          .required()
+          .assetRequired()
+          .error("Choose the image. An image without it is not shown."),
       fields: [
         defineField({
           name: "alt",
@@ -93,6 +99,11 @@ export default defineType({
           validation: (rule) => rule.required().min(1),
           title: "Rows",
           type: "array",
+          validation: (rule) =>
+            rule
+              .required()
+              .min(1)
+              .error("Add a row. A table without rows is not shown."),
           of: [
             defineArrayMember({
               name: "tableRow",
@@ -104,6 +115,11 @@ export default defineType({
                   validation: (rule) => rule.required().min(1),
                   title: "Cells",
                   type: "array",
+                  validation: (rule) =>
+                    rule
+                      .required()
+                      .min(1)
+                      .error("Add a cell. A row without cells is not shown."),
                   of: [defineArrayMember({ type: "string" })],
                 }),
               ],
@@ -128,7 +144,7 @@ export default defineType({
           title: "Body",
           type: "text",
           rows: 3,
-          validation: (rule) => rule.required(),
+          validation: (rule) => requiredText(rule, "Add the callout text."),
         }),
       ],
       preview: {

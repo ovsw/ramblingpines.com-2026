@@ -32,6 +32,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 Before starting a development server, inspect its required port. Reuse a
 healthy server already running on that exact port.
 
+When the user needs a localhost link that outlives your background-command
+limit, start the worktree servers with `pnpm dev:worktree --detach`. Stop them
+with `pnpm dev:stop --here`.
+
 ## Sanity browser checks
 
 When the user asks for a Sanity browser check, use the user-provided Chromium
@@ -145,7 +149,12 @@ Run Sanity CLI commands from the Studio workspace so the CLI loads the local
 credentials. Before an authorized dataset write, read
 `docs/agents/sanity-cli.md`.
 
+Sanity MCP and scripts skip Studio's validation. Before handover, run
+`pnpm page:check <document id>` on each document you wrote that way and fix
+every error and warning.
+
 ### Raster image descriptions
 
 Before syncing Raster descriptions or configuring Raster credentials, read
-`docs/agents/raster-descriptions.md`.
+`docs/agents/raster-descriptions.md`. For a few images, write each
+description yourself. Use Raster only for large batches.

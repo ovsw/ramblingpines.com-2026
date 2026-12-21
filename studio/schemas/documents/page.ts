@@ -1,4 +1,5 @@
 import { defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
 import { Files } from "lucide-react";
 import meta from "../blocks/shared/meta";
 import {
@@ -71,7 +72,7 @@ export default defineType({
       name: "title",
       type: "string",
       group: "content",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "description",

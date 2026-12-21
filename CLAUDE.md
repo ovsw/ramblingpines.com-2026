@@ -99,4 +99,5 @@ Before changing workspace dependencies, Sanity schemas, GROQ queries, or develop
 ### Raster image descriptions
 
 Before syncing Raster descriptions or configuring Raster credentials, read
-`docs/agents/raster-descriptions.md`.
+`docs/agents/raster-descriptions.md`. For a few images, write each
+description yourself. Use Raster only for large batches.

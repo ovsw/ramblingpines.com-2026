@@ -55,7 +55,7 @@ test("deployment uses production settings even when the terminal has local overr
   });
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(JSON.parse(result.stdout.trim().split("\n").at(-1)), {
-    args: ["exec", "sanity", "deploy"],
+    args: ["exec", "sanity", "deploy", "--schema-required"],
     cwd: path.join(result.root, "studio"),
     preview: "https://example.com",
     appId: "production-app",

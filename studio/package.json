@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "sanity:query": "node scripts/query.mjs",
     "page:text": "node scripts/print-page-text.mjs",
+    "page:check": "node scripts/check-document.mjs",
     "page:seed": "node scripts/seed-page-draft.mjs",
     "raster:sync": "node scripts/sync-raster-descriptions.mjs"
   },

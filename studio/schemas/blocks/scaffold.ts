@@ -1,5 +1,6 @@
 import { PencilRulerIcon } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
 
 // A Scaffold holds a page's content before a real section exists for it. The
 // AI page-build workflow drafts every page as Scaffolds, then replaces each
@@ -18,7 +19,8 @@ export default defineType({
       title: "Name",
       type: "string",
       description: "Internal label for this placeholder.",
-      validation: (rule) => rule.required(),
+      validation: (rule) =>
+        requiredText(rule, "Add a name. The Scaffold is not shown without it."),
     }),
     defineField({
       name: "richText",

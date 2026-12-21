@@ -1,5 +1,6 @@
 import { Columns3, Link, PanelBottom } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
 import { defineDestinationType } from "../blocks/shared/destination";
 
 const destination = defineDestinationType("footerDestination");
@@ -13,7 +14,7 @@ const footerLink = defineType({
     defineField({
       name: "label",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({ name: "destination", type: "footerDestination" }),
   ],
@@ -29,7 +30,7 @@ const footerColumn = defineType({
     defineField({
       name: "heading",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "links",
@@ -103,7 +104,7 @@ const footer = defineType({
       name: "copyrightOwner",
       title: "Copyright owner",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
   ],
   preview: { prepare: () => ({ title: "Site Footer" }) },

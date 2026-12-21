@@ -1,5 +1,6 @@
 import { House } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
 import {
   blocksArchiveFieldset,
   homePageBlocksArchiveField,
@@ -22,7 +23,7 @@ export default defineType({
       name: "title",
       type: "string",
       group: "content",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "description",

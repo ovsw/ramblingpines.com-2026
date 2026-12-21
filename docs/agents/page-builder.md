@@ -41,6 +41,56 @@ The section's Sanity `_type` is the shared identifier across every step. Use
 camelCase for the type and kebab-case for filenames, as in `richTextBlock`
 and `rich-text-block.ts`.
 
+## A Section never hides silently
+
+A Section, or an item inside one, never skips rendering because content is
+missing while Studio lets the page publish. When a renderer needs a field to
+draw something (a heading, an item's title, a button's text and destination),
+make that field required in the schema. Studio then shows the error and
+blocks publishing.
+
+- When you write or change a renderer guard (`return null`, or a filter that
+  drops items), validate the same condition the guard tests. A field the
+  renderer always needs is required on its own. When the renderer draws with
+  either of two fields (a heading or a body), validate them together, so one
+  of them is enough. Give each rule a message that says what to add and that
+  the Section or item is not shown without it.
+- Use `requiredText` from `studio/schemas/validation/required-text.ts` for
+  every required string or text field. It rejects a value of only spaces,
+  which the renderer trims away.
+- Use `requiredRichText` from `studio/schemas/validation/required-rich-text.ts`
+  for every required rich text field. It rejects empty paragraphs; an image,
+  table or callout counts as content. Other required arrays need
+  `.required().min(1)`.
+- Add a case to `studio/schemas/validation/required-fields.test.mjs`. It runs
+  Studio's own validation with the real schema.
+- The only exception is data that the editor does not control, such as no
+  posts yet or a reference to a hidden page.
+
+## One section, one design
+
+A section is one entry in the Page Builder catalogue: one `_type`, one
+thumbnail, one design, one set of fields. A section never changes its design
+through a field. A second design is a second section with its own `_type`,
+fields, and preview image (`--preview` below). The shared `theme` field is
+colour, not a design.
+See `docs/adr/0001-one-section-one-design.md`.
+
+Never add a `layout`, `variant`, `style`, `design`, `look`, or `appearance`
+field to a section, and never add a `hidden` rule keyed on a design. An
+exception needs Ovi's express approval before the work starts.
+`studio/schemas/blocks/one-section-one-design.test.mjs` fails when a section
+has such a field; an approved exception goes in its allow-list.
+
+## One ask at a time
+
+A page asks the visitor for one thing at a time. Never put two
+call-to-action sections in a row. A page ends with one closing call to
+action, not a stack of them. Give a section that needs a secondary action a
+second button in its own `buttons` array instead of a second call-to-action
+section. If the section has no `buttons` array yet, adding one changes its
+schema, projection and renderer: follow "Change an existing section" below.
+
 ## Add a top-level section
 
 Generate the schema, query, renderer, and registrations together:
@@ -114,8 +164,51 @@ Editors choose which content belongs together. Code owns the visual rules.
   Presentation focuses the theme field. Content elements keep their own field
   targets.
 - **Theme tokens.** `.section-scene-light` and `.section-scene-dark` in
-  `frontend/app/globals.css` reassign the shared color tokens, so text, links,
-  buttons, cards, icons, and focus states adapt without variant changes.
+  `frontend/app/globals.css` re-point the job tokens (see [Colour](#colour)),
+  so text, links, buttons, cards, icons, and focus states adapt without
+  variant changes.
+
+## Colour
+
+Colour has two layers in `frontend/app/globals.css`:
+
+1. **Brand colours** (`--brand-*` in `:root`): the Website's palette. They
+   sit outside `@theme`, so Tailwind makes no utility classes for them. A new
+   Website replaces their values; the Starter ships a neutral palette.
+2. **Job tokens** (`--color-*` in `@theme`): each names what a colour does
+   and points at a brand colour. There is the shadcn set (`background`,
+   `foreground`, `card`, `popover`, `primary`, `secondary`, `muted`,
+   `accent`, `destructive`, `border`, `input`, `ring`, each with its
+   `-foreground` pair where shadcn has one) and these named jobs:
+   `soft-foreground`, `link`, `link-hover`, `link-foreground`, `prose-link`,
+   `prose-link-hover`, `emphasis`, `primary-hover`, `mark`, and `scrim`. The
+   comment beside each token in `globals.css` says what it is for.
+
+The colour rule:
+
+- Component code uses only job tokens: `text-foreground`,
+  `text-muted-foreground`, `text-link`, `bg-primary`, `border-border`,
+  `bg-scrim/80`, and so on. A job token with an alpha
+  (`border-foreground/20`) is fine.
+- Never write a brand colour, a hex, `rgb()` or `oklch()` value, or a
+  Tailwind palette class (`bg-white`, `text-zinc-600`) in a section or a
+  component. A brand colour name in component code compiles to no class and
+  is a bug.
+- A section theme re-points job tokens to brand colours. It never defines a
+  brand colour, and a section never branches on its theme to pick a colour.
+  When a new theme or a new job needs a colour, add the brand colour to the
+  palette and point a job token at it in every section theme.
+- Pick the token by job, not by value: a link is `text-link` even where it
+  has the same value as `text-foreground`, so a palette change reaches it.
+- Shadows, glows, and overlays in `globals.css` mix brand colours with
+  `color-mix()` instead of literal values.
+- Sharing cards (`frontend/public/brand/brand.json`) take their colour from
+  their own file, because the image renderer cannot read CSS variables.
+- Check text contrast on every section theme. The smoke test's axe scan
+  runs on one route per template and fails on reported violations: normal
+  text below 4.5:1, large text below 3:1. It skips what axe cannot decide
+  (text over images or gradients), so a passing scan does not replace
+  checking each theme by eye.
 
 ### Irregular edges and tucks
 
@@ -157,17 +250,21 @@ When a field is added, renamed, or removed, update the schema and projection tog
 
 For visual changes, treat the existing design system as the default:
 
-- Reuse tokens from `frontend/app/globals.css`.
+- Reuse tokens from `frontend/app/globals.css`. Colour follows the rule in
+  [Colour](#colour): job tokens only, never a brand colour.
 - Reuse `SectionContainer`, shared buttons, and nearby block patterns before adding a new primitive.
 - Give a section with buttons one `buttons` array with a `max` count. Editors never pick a button style: the renderer sets it by position and by the section theme (first is primary, second is accent, and so on).
 - Check the full page and mobile layout, not only the section in isolation.
-- Introduce a one-off value or variant only when the design intentionally requires it.
+- Never add a layout, variant, or style field to change how a section looks. A new design is a new section (see "One section, one design" above).
 
 ## Definition of done
 
 - The same `_type` is present at every required top-level registration point.
 - The GROQ projection returns every field the renderer uses, including `theme` for themed sections.
 - The renderer uses `sectionSceneClassName`, targets its theme field, and has a matching empty-content rule in the dispatcher.
+- Studio validates the same condition the renderer tests before it draws (see [A Section never hides silently](#a-section-never-hides-silently)).
+- The section uses only job tokens for colour (see [Colour](#colour)).
+- The section has its own preview image in the Studio catalogue.
 - The Studio preview and frontend renderer work with realistic content.
 - Generated files are current and are not manually edited.
 - Browser-free repository verification passes:

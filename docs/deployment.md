@@ -12,7 +12,23 @@ The Website and Studio are separate applications.
 
 Vercel may create preview deployments for pull requests. Production deploys come only from verified revisions merged into `main`.
 
+A production build fails when a key that `frontend/.env.local.example` sets
+above its `# Optional` line is empty or missing, and the build log lists each
+missing key. The previous deployment stays live. Add the keys to the Vercel
+project's Production environment, then redeploy. Preview and local builds skip
+this check. The check reads Vercel's `VERCEL_ENV`, so keep **Automatically
+expose System Environment Variables** on in the project's Environment Variables
+settings (it is on by default); with it off, production builds skip the check
+too.
+
 ## Studio on Sanity
+
+Deploy the Studio after every merge into `main` that changes the Studio code
+or the schema. The agent that merges does it right away, without asking,
+from a clean checkout of `main` pulled to include that merge. The deploy also
+deploys the schema, and fails when the schema deploy fails. Until then,
+editors work in an outdated Studio: unknown-field warnings, missing fields,
+wrong initial values.
 
 Add the local values from `studio/.env.local.example`. Confirm that the
 deployed Website origin in `studio/.env.production` is correct. Then deploy

@@ -1,4 +1,8 @@
 // Copy Raster descriptions to unambiguous Sanity images. See docs/agents/raster-descriptions.md.
+//
+// The Raster library comes from `--library <id>`, else from RASTER_LIBRARY_ID
+// in studio/.env.local. With neither, the sync stops: the Raster organization
+// also holds other clients' libraries, so it never guesses one.
 import { createClient } from "@sanity/client";
 import { existsSync } from "node:fs";
 import { loadEnvFile } from "node:process";
@@ -15,6 +19,17 @@ const RASTER_API_VERSION = "2026-05-20";
 const PAGE_SIZE = 50;
 const TRANSACTION_SIZE = 50;
 
+/** `--library` wins over RASTER_LIBRARY_ID. With neither, stop and name the setting. */
+export function resolveRasterLibrary(requestedLibraryId, env) {
+  const libraryId = requestedLibraryId.trim() || env.RASTER_LIBRARY_ID?.trim();
+  if (!libraryId) {
+    throw new Error(
+      "Missing RASTER_LIBRARY_ID in studio/.env.local. Set it to this Website's own Raster library, or pass --library <id>.",
+    );
+  }
+  return libraryId;
+}
+
 export async function syncRaster({ args = process.argv.slice(2), env = process.env, fetchImpl = fetch, clientFactory = createClient, log = console.log } = {}) {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--library" && args[i + 1] && !args[i + 1].startsWith("--")) { i++; continue; }
@@ -24,7 +39,7 @@ export async function syncRaster({ args = process.argv.slice(2), env = process.e
   const APPLY = args.includes("--apply");
   const OVERWRITE = args.includes("--overwrite");
   const libraryIndex = args.indexOf("--library");
-  const requestedLibraryId = libraryIndex === -1 ? "" : (args[libraryIndex + 1] ?? "");
+  const requestedLibraryId = libraryIndex === -1 ? "" : (args[libraryIndex + 1] ?? "").trim();
   if (libraryIndex !== -1 && !requestedLibraryId) {
     throw new Error("Usage: sync-raster-descriptions.mjs [--library <raster-library-id>] [--apply] [--overwrite]");
   }
@@ -38,6 +53,7 @@ export async function syncRaster({ args = process.argv.slice(2), env = process.e
   ]) {
     if (!env[name]?.trim()) throw new Error(`Missing ${name} in studio/.env.local`);
   }
+  const RASTER_LIBRARY_ID = resolveRasterLibrary(requestedLibraryId, env);
 
   const projectId = env.SANITY_STUDIO_PROJECT_ID.trim();
   const dataset = env.SANITY_STUDIO_DATASET.trim();
@@ -79,32 +95,13 @@ export async function syncRaster({ args = process.argv.slice(2), env = process.e
     return assets;
   }
 
-  // Libraries carry no creation date, so the default library is the one whose
-  // newest asset was uploaded most recently. Unlike the assets endpoint,
-  // `/libraries` is not paginated: it returns every library in one call, and
-  // returns an empty list if `page` is passed. Do not add paging here.
-  async function findMostRecentlyUploadedLibrary() {
-    let best = null;
-    for (const library of await rasterGet("/libraries")) {
-      const assets = await listRasterAssets(library.id);
-      const newest = Math.max(0, ...assets.map((asset) => Number(asset.created) || 0));
-      if (!best || newest > best.newest) best = { id: library.id, newest, assets };
-    }
-    if (!best) throw new Error("No Raster libraries visible to this API key");
-    return best;
-  }
-
   const stem = (filename) =>
     filename
       .trim()
       .replace(/\.[a-z0-9]+$/i, "")
       .toLowerCase();
 
-  const selected = requestedLibraryId
-    ? { id: requestedLibraryId, assets: await listRasterAssets(requestedLibraryId) }
-    : await findMostRecentlyUploadedLibrary();
-  const RASTER_LIBRARY_ID = selected.id;
-  const rasterAssets = selected.assets;
+  const rasterAssets = await listRasterAssets(RASTER_LIBRARY_ID);
   const descriptionByStem = new Map();
   const ambiguousStems = new Set();
   const seenStems = new Set();
@@ -157,7 +154,7 @@ export async function syncRaster({ args = process.argv.slice(2), env = process.e
   }
   const unmatchedRaster = [...descriptionByStem.keys()].filter((key) => !matchedStems.has(key));
 
-  log(`Mode: ${APPLY ? "apply" : "dry-run"} (${projectId}/${dataset}, Raster library "${RASTER_LIBRARY_ID}"${requestedLibraryId ? "" : ", most recently uploaded"})`);
+  log(`Mode: ${APPLY ? "apply" : "dry-run"} (${projectId}/${dataset}, Raster library "${RASTER_LIBRARY_ID}" from ${requestedLibraryId.trim() ? "--library" : "RASTER_LIBRARY_ID"})`);
   log(`Raster assets: ${rasterAssets.length} (${descriptionByStem.size} described, ${undescribedInRaster} still undescribed, ${ambiguousStems.size} ambiguous names skipped)`);
   log(`Sanity image assets: ${sanityAssets.length}`);
   log(`To patch: ${patches.length}`);
@@ -190,5 +187,10 @@ export async function syncRaster({ args = process.argv.slice(2), env = process.e
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const file = new URL("../.env.local", import.meta.url);
   if (existsSync(file)) loadEnvFile(file);
-  await syncRaster();
+  try {
+    await syncRaster();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  }
 }

@@ -10,7 +10,7 @@ import { execFile } from "node:child_process";
 
 const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const approvedEnvPaths = ["frontend/.env.local", "studio/.env.local"];
+export const approvedEnvPaths = ["frontend/.env.local", "studio/.env.local"];
 
 function sourceArgument(argv) {
   if (argv.length === 0) return undefined;
@@ -43,12 +43,16 @@ async function checkoutInfo(candidate, label) {
   };
 }
 
-export async function copyApprovedEnv({ sourceRoot, destinationRoot }) {
+export async function copyApprovedEnv({
+  sourceRoot,
+  destinationRoot,
+  paths = approvedEnvPaths,
+}) {
   const source = await realpath(sourceRoot);
   const destination = await realpath(destinationRoot);
   const plan = [];
 
-  for (const relativePath of approvedEnvPaths) {
+  for (const relativePath of paths) {
     const sourceFile = path.join(source, relativePath);
     const sourceStat = await lstat(sourceFile).catch((error) => {
       if (error.code === "ENOENT") {

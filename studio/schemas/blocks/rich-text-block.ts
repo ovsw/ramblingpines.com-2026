@@ -1,6 +1,7 @@
 import { TextIcon } from "lucide-react";
 import { defineField, defineType } from "sanity";
 import sectionTheme from "./shared/section-theme";
+import { requiredRichText } from "../validation/required-rich-text";
 
 export default defineType({
   name: "richTextBlock",
@@ -44,6 +45,11 @@ export default defineType({
       name: "richText",
       title: "Content",
       type: "richTextContent",
+      validation: (rule) =>
+        requiredRichText(
+          rule,
+          "Add the content. The section is not shown without it.",
+        ),
     }),
   ],
   preview: {
