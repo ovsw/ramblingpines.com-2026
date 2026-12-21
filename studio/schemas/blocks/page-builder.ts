@@ -17,6 +17,7 @@ export const contentPageBuilderBlockTypes = [
 ] as const;
 
 const generalOnlyPageBuilderBlockTypes = [
+  "formsparkForm",
   // page-builder-generator:general-types
 ] as const;
 

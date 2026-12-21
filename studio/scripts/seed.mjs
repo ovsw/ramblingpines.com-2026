@@ -201,6 +201,26 @@ export const starterDocuments = [
         formId: "00000000-0000-0000-0000-000000000000",
       },
       {
+        _key: "example-formspark-form",
+        _type: "formsparkForm",
+        theme: "light",
+        title: "Example Formspark form",
+        formId: "example00",
+        submitLabel: "Submit",
+        successMessage: "Thank you. We received your form.",
+        fields: [
+          {
+            _key: "email",
+            _type: "formsparkField",
+            label: "Email",
+            type: "email",
+            required: true,
+            tooltip: "We send our reply to this address.",
+            example: "jordan@example.com",
+          },
+        ],
+      },
+      {
         _key: "example-reviews",
         _type: "reviews",
         theme: "light",

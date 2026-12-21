@@ -36,6 +36,7 @@ import programs from "./schemas/blocks/programs";
 import lunch from "./schemas/blocks/lunch";
 import testimonials from "./schemas/blocks/testimonials";
 import interactiveMap from "./schemas/blocks/interactive-map";
+import formsparkForm from "./schemas/blocks/formspark-form";
 // page-builder-generator:block-imports
 
 export const schemaTypes = [
@@ -77,5 +78,6 @@ export const schemaTypes = [
   lunch,
   testimonials,
   interactiveMap,
+  formsparkForm,
   // page-builder-generator:block-types
 ];

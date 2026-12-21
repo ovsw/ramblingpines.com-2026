@@ -10,6 +10,7 @@ import { programsQuery } from "./programs";
 import { lunchQuery } from "./lunch";
 import { testimonialsQuery } from "./testimonials";
 import { interactiveMapQuery } from "./interactive-map";
+import { formsparkFormQuery } from "./formspark-form";
 // page-builder-generator:query-imports
 
 export const pageBuilderQuery = `
@@ -28,6 +29,7 @@ export const pageBuilderQuery = `
     ${lunchQuery},
     ${testimonialsQuery},
     ${interactiveMapQuery},
+    ${formsparkFormQuery},
     ${"" /* page-builder-generator:query-spreads */}
   }
 `;

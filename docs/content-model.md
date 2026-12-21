@@ -75,6 +75,11 @@ Each section has a generator registration, Studio grid preview, query, and
 empty-content rule. The rendering issues add the final site behavior.
 
 - `hubspotForm`: `formId`. Portal ID comes from settings.
+- `formsparkForm`: `formId`, `fields[]` (`label`, `type`, `required`, `options`,
+  `tooltip`, `example`), `submitLabel`, `successMessage`. Each section posts to
+  its own Formspark form; Formspark sends the notification. The label of a
+  field is the name of its answer in that notification. `tooltip` explains the
+  field; `example` is the placeholder and the Website adds "e.g." before it.
 - `reviews`: EmbedSocial `widgetId`.
 - `video`: YouTube `url`.
 - `locationMap`: Google Maps URL or place query in `location`, plus `address`.
