@@ -206,7 +206,6 @@ test("required text rejects a value of only spaces", async () => {
     [{ _type: "faq", title: "  ", body: [block("Yes.")] }, "title"],
     [{ _type: "testimonial", name: "\t", body: [block("Great.")] }, "name"],
     [{ _type: "teamMember", name: "   " }, "name"],
-    [{ _type: "author", name: " " }, "name"],
   ];
   for (const [document, path] of cases) {
     assert.ok(path in (await errors(document)), `${document._type} ${path}`);

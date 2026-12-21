@@ -96,7 +96,6 @@ export default defineType({
         defineField({ name: "title", title: "Table Title", type: "string" }),
         defineField({
           name: "rows",
-          validation: (rule) => rule.required().min(1),
           title: "Rows",
           type: "array",
           validation: (rule) =>
@@ -112,7 +111,6 @@ export default defineType({
               fields: [
                 defineField({
                   name: "cells",
-                  validation: (rule) => rule.required().min(1),
                   title: "Cells",
                   type: "array",
                   validation: (rule) =>
