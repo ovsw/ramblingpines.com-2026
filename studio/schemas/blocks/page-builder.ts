@@ -40,7 +40,12 @@ type PageBuilderBlockType =
   | (typeof generalPageBuilderBlockTypes)[number]
   | (typeof homePagePageBuilderBlockTypes)[number];
 
+// The block types with a Studio grid thumbnail at
+// studio/static/images/preview/<type>.jpg.
 const previewBlockTypes = new Set<string>([
+  "richTextBlock",
+  "scaffold",
+  "formsparkForm",
   "hubspotForm",
   "reviews",
   "video",
@@ -60,6 +65,39 @@ export function getPageBuilderPreviewImageUrl(schemaTypeName: string) {
     : undefined;
 }
 
+// The insert menu groups sections by kind. A section that is not named here
+// is in Basic, so a new section appears in the menu without a change here.
+const insertMenuGroupTitles: Record<string, string> = {
+  muxVideoHero: "Media",
+  video: "Media",
+  interactiveMap: "Media",
+  locationMap: "Media",
+  programs: "Camp information",
+  transportation: "Camp information",
+  lunch: "Camp information",
+  testimonials: "Reviews",
+  reviews: "Reviews",
+  hubspotForm: "Forms",
+  formsparkForm: "Forms",
+};
+
+export function getInsertMenuGroupTitle(schemaTypeName: string) {
+  return insertMenuGroupTitles[schemaTypeName] ?? "Basic";
+}
+
+export function getInsertMenuGroups(blockTypes: readonly string[]) {
+  const groups = new Map<string, string[]>();
+  for (const type of blockTypes) {
+    const title = getInsertMenuGroupTitle(type);
+    groups.set(title, [...(groups.get(title) ?? []), type]);
+  }
+  return [...groups].map(([title, of]) => ({
+    name: title.toLowerCase().replace(/\s+/g, "-"),
+    title,
+    of,
+  }));
+}
+
 function createBlocksField(blockTypes: readonly PageBuilderBlockType[]) {
   return defineField({
     name: "blocks",
@@ -69,9 +107,11 @@ function createBlocksField(blockTypes: readonly PageBuilderBlockType[]) {
     of: blockTypes.map((type) => ({ type })),
     options: {
       insertMenu: {
+        groups: getInsertMenuGroups(blockTypes),
         views: [
-          { name: "list" },
+          // Grid first: Sanity opens the menu in the first view listed.
           { name: "grid", previewImageUrl: getPageBuilderPreviewImageUrl },
+          { name: "list" },
         ],
       },
     },

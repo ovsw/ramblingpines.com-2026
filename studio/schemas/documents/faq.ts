@@ -1,4 +1,6 @@
 import { defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
+import { requiredRichText } from "../validation/required-rich-text";
 import { ListCollapse } from "lucide-react";
 
 export default defineType({
@@ -33,13 +35,16 @@ export default defineType({
       type: "string",
       title: "Question",
       description: "The question shown to visitors.",
-      validation: (Rule) => Rule.required(),
+      validation: (rule) =>
+        requiredText(rule, "Add the question. An FAQ without it is not shown."),
     }),
     defineField({
       name: "body",
       title: "Answer",
       type: "simpleRichText",
       description: "The reusable answer shown inside FAQ sections.",
+      validation: (rule) =>
+        requiredRichText(rule, "Add the answer. An FAQ without it is not shown."),
     }),
   ],
 

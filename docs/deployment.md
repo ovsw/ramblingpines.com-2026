@@ -12,7 +12,23 @@ The Website and Studio are separate applications.
 
 Vercel may create preview deployments for pull requests. Production deploys come only from verified revisions merged into `main`.
 
+A production build fails when a key that `frontend/.env.local.example` sets
+above its `# Optional` line is empty or missing, and the build log lists each
+missing key. The previous deployment stays live. Add the keys to the Vercel
+project's Production environment, then redeploy. Preview and local builds skip
+this check. The check reads Vercel's `VERCEL_ENV`, so keep **Automatically
+expose System Environment Variables** on in the project's Environment Variables
+settings (it is on by default); with it off, production builds skip the check
+too.
+
 ## Studio on Sanity
+
+Deploy the Studio after every merge into `main` that changes the Studio code
+or the schema. The agent that merges does it right away, without asking,
+from a clean checkout of `main` pulled to include that merge. The deploy also
+deploys the schema, and fails when the schema deploy fails. Until then,
+editors work in an outdated Studio: unknown-field warnings, missing fields,
+wrong initial values.
 
 Add the local values from `studio/.env.local.example`. Confirm that the
 deployed Website origin in `studio/.env.production` is correct. Then deploy
@@ -26,7 +42,8 @@ pnpm deploy:studio
 Do not add Studio deployment CI. The Starter also omits one-click Vercel deployment because every copy needs its own Sanity project and credentials.
 
 Sanity creates the Studio app ID on the first deployment. For a new project,
-run `pnpm deploy:studio --first` once, then save the app ID that Sanity prints
+run `pnpm deploy:studio --first` once (it deploys to `SANITY_STUDIO_HOSTNAME`
+from `studio/.env.local`, which setup writes), then save the app ID that Sanity prints
 as `SANITY_STUDIO_APP_ID` in `studio/.env.production` and commit the file.
 `--first` refuses to run when that file already has an app ID. Every later
 deployment requires this ID and the production preview URL from that file,
@@ -57,8 +74,20 @@ live content updates" setup:
    page is.
 3. The function calls `done()`, also after a failure. Only then does Sanity
    tell open pages about the change (`<SanityLive waitFor="function" />` in
-   production only), so they never reload the old version. Preview
-   deployments and local development keep the default behavior.
+   production only), so they do not reload the old version when step 2
+   worked. Preview deployments and local development keep the default
+   behavior.
+
+When step 2 fails (the Website is down, the URL or secret is wrong, or both
+tries time out), the function still calls `done()`, because Sanity does not
+run it again. Open pages then reload and show the old version, and the pages
+that use the changed content stay old for every visitor. The function log
+shows `The Website did not expire the sync tags`. To recover, fix the cause
+the log names, then publish the document again: that sends the same sync tags
+once more. A redeploy alone is not a recovery, because Vercel keeps cached
+data across deployments. If publishing again is not possible, purge the
+Website's Data Cache in the Vercel project settings. Then load the page and
+check that it shows the change.
 
 Settings for each copy of the Starter:
 
@@ -107,8 +136,8 @@ uses one.
 ## Before the first production deploy
 
 - Run `pnpm verify`.
-- Run `pnpm setup:sanity-cors`, then add every printed origin to the Sanity
-  project's CORS settings with credentials enabled.
+- Run `pnpm setup:sanity-cors` to add the Website and Studio origins to the
+  Sanity project's CORS settings.
 - Confirm the Vercel root directory is `frontend`.
 - Confirm the GitHub `Release gate` check is required on `main`.
 - Confirm the Studio hostname belongs to this copy of the Starter.

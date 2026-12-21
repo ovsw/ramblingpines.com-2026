@@ -36,3 +36,11 @@ test("PID reuse and unreadable identity prevent signals", async () => {
   await signalIfSameProcess(12, "same", "SIGTERM", async () => "same", send);
   assert.deepEqual(calls, [[12, "SIGTERM"]]);
 });
+
+test("ps's elapsed time reads as seconds, with or without hours and days", async () => {
+  const { elapsedSeconds } = await import("./dev-stop.mjs");
+  assert.equal(elapsedSeconds("03:07"), 187);
+  assert.equal(elapsedSeconds("01:02:03"), 3723);
+  assert.equal(elapsedSeconds("2-01:02:03"), 176523);
+  assert.equal(elapsedSeconds("?"), 0);
+});

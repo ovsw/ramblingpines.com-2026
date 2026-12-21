@@ -1,20 +1,30 @@
 #!/usr/bin/env node
 
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
+import { closeSync, existsSync, openSync, readFileSync } from "node:fs";
+import { realpath } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { approvedEnvPaths, copyApprovedEnv } from "./setup-worktree.mjs";
 import { allocatePorts, HOST } from "./worktree-config.mjs";
 
+const execFileAsync = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const LOG_FILE = path.join(repoRoot, ".worktree-dev.log");
+const USAGE =
+  "Usage: pnpm dev:worktree [--detach] [--frontend-port <port> --studio-port <port>]";
 
-function parseArgs(argv) {
-  const values = {};
+export function parseArgs(argv) {
+  const values = { detach: false };
   for (let index = 0; index < argv.length; index += 1) {
     const flag = argv[index];
+    if (flag === "--detach") {
+      values.detach = true;
+      continue;
+    }
     if (flag !== "--frontend-port" && flag !== "--studio-port") {
-      throw new Error(
-        "Usage: pnpm dev:worktree [--frontend-port <port> --studio-port <port>]",
-      );
+      throw new Error(USAGE);
     }
     const value = argv[index + 1];
     if (!value) throw new Error(`${flag} needs a value.`);
@@ -24,11 +34,127 @@ function parseArgs(argv) {
   return values;
 }
 
-async function main() {
-  const ports = await allocatePorts({
-    worktreeRoot: repoRoot,
-    overrides: parseArgs(process.argv.slice(2)),
+/**
+ * A worktree made by another tool has no env files. Copy the missing ones
+ * from the primary checkout; never overwrite a file that exists. Returns the
+ * paths that were copied. The primary checkout has nothing to copy from, so
+ * it only warns and the servers run on the shell's environment.
+ */
+export async function copyMissingEnvFiles({ worktreeRoot }) {
+  const missing = approvedEnvPaths.filter(
+    (file) => !existsSync(path.join(worktreeRoot, file)),
+  );
+  if (missing.length === 0) return [];
+
+  const { stdout } = await execFileAsync(
+    "git",
+    ["rev-parse", "--path-format=absolute", "--git-common-dir"],
+    { cwd: worktreeRoot },
+  );
+  const commonDirectory = await realpath(stdout.trim());
+  const primaryRoot = path.dirname(commonDirectory);
+  if (
+    path.basename(commonDirectory) !== ".git" ||
+    primaryRoot === (await realpath(worktreeRoot))
+  ) {
+    console.warn(
+      `Missing ${missing.join(" and ")}. Run pnpm setup to create the env files; ` +
+        "starting with the shell's environment.",
+    );
+    return [];
+  }
+  // A file the primary checkout lacks cannot be copied. Warn and go on, so a
+  // worktree configured through the shell's environment still starts.
+  const available = missing.filter((file) =>
+    existsSync(path.join(primaryRoot, file)),
+  );
+  const absent = missing.filter((file) => !available.includes(file));
+  if (absent.length > 0) {
+    console.warn(
+      `Missing ${absent.join(" and ")} here and in ${primaryRoot}; ` +
+        "starting with the shell's environment for them.",
+    );
+  }
+  if (available.length === 0) return [];
+  console.log(`Missing ${available.join(" and ")}; copying from ${primaryRoot}.`);
+  await copyApprovedEnv({
+    sourceRoot: primaryRoot,
+    destinationRoot: worktreeRoot,
+    paths: available,
   });
+  return available;
+}
+
+/**
+ * Run `entry` with Node in its own session, its output in `logFile`, and
+ * return once it prints the Studio address. The servers then outlive the
+ * shell or agent that started them; stop them with `pnpm dev:stop --here`.
+ */
+export async function startDetached({
+  entry,
+  args = [],
+  cwd,
+  logFile,
+  timeoutMs = 60_000,
+}) {
+  const log = openSync(logFile, "w");
+  let child;
+  try {
+    child = spawn(process.execPath, [entry, ...args], {
+      cwd,
+      detached: true,
+      stdio: ["ignore", log, log],
+    });
+  } finally {
+    closeSync(log);
+  }
+  let exited = false;
+  let spawnError;
+  child.once("exit", () => {
+    exited = true;
+  });
+  child.once("error", (error) => {
+    exited = true;
+    spawnError = error;
+  });
+  child.unref();
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    if (spawnError) throw new Error(`The servers did not start: ${spawnError.message}`);
+    const output = readFileSync(logFile, "utf8");
+    if (exited) throw new Error(`The servers did not start:\n${output}`);
+    if (/^Studio: /m.test(output)) {
+      return output.match(/^(Worktree slot|Website:|Studio: ).*$/gm).join("\n");
+    }
+  }
+  // Stop the launch so it cannot start servers after reporting failure; the
+  // supervisor's SIGTERM handler stops its servers and frees the slot.
+  try {
+    process.kill(-child.pid, "SIGTERM");
+  } catch (error) {
+    if (error.code !== "ESRCH") throw error;
+  }
+  throw new Error(`The servers did not report their addresses in time; stopped them. See ${logFile}.`);
+}
+
+async function main() {
+  const argv = process.argv.slice(2);
+  const { detach, ...overrides } = parseArgs(argv);
+  await copyMissingEnvFiles({ worktreeRoot: repoRoot });
+  if (detach) {
+    const addresses = await startDetached({
+      entry: fileURLToPath(import.meta.url),
+      args: argv.filter((flag) => flag !== "--detach"),
+      cwd: repoRoot,
+      logFile: LOG_FILE,
+    });
+    console.log(addresses);
+    console.log(`Running detached. Log: ${LOG_FILE}. Stop: pnpm dev:stop --here`);
+    return;
+  }
+  const ports = await allocatePorts({ worktreeRoot: repoRoot, overrides });
   let reservationReleased = false;
   async function releaseReservation() {
     if (reservationReleased) return;
@@ -153,7 +279,9 @@ async function main() {
   process.once("SIGTERM", () => stopAll("SIGTERM"));
 }
 
-main().catch((error) => {
-  console.error(error.message);
-  process.exitCode = 1;
-});
+if (path.resolve(process.argv[1] ?? "") === fileURLToPath(import.meta.url)) {
+  main().catch((error) => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
+}

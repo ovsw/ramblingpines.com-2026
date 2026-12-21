@@ -9,6 +9,33 @@ This version has breaking changes — APIs, conventions, and file structure may 
 ## Dev Server rules
 Before starting a development server, inspect the required port. If the exact server you need is already running there, reuse it.
 
+When Ovi needs a link that still works after your turn ends, start the
+worktree's servers with `pnpm dev:worktree --detach`. Stop them with
+`pnpm dev:stop --here`.
+
+## Links for Ovi to review or try
+
+Every page or block you ask Ovi to look at or try is a link into the local
+Studio's Presentation tool, one link per page:
+
+`http://localhost:<studio port>/presentation?preview=<page path>`
+
+For example,
+`http://localhost:3333/presentation?preview=/block-library/features/layout-488`.
+
+- Never give a plain Website link (`http://localhost:3000/...`) for review.
+  Most pages under review are drafts, and the Website shows a draft only in
+  draft mode, so the plain link is a 404 or shows the published page.
+  Presentation turns draft mode on, and click-to-edit works only there.
+- Never name a thing to try ("click-to-edit in Presentation") without the
+  link to the page it is on. With each link, say what to do on the page and
+  what Ovi should see if it works.
+- The ports are in `.worktree-ports.json` when the worktree has one;
+  otherwise 3000 for the Website and 3333 for the Studio.
+- Before you send a link, check that both servers answer on those ports.
+- Give the links again in every reply that asks for the check, the last one
+  included. An earlier reply having them does not count.
+
 ## Shell discipline and reporting observations
 
 The Bash tool's working directory **persists between calls**. A `cd` in one
@@ -65,6 +92,34 @@ This repository uses a single-context domain-doc layout. See `docs/agents/domain
 
 Before adding or changing a Page Builder section, read `docs/agents/page-builder.md`.
 
+**One section, one design.** A section has exactly one layout. The only
+setting that may change how it looks is the shared `theme` field (its
+background colour: Light or Dark). Never add any other field that changes a
+section's look: no `layout`, `variant`, `style`, `design` or `appearance`
+field, and no image-position, alignment, column-count, "reverse" or size
+switch either, whatever its name. Never add a `hidden` rule keyed on a design.
+A second design is a second section with its own `_type`, fields and preview
+thumbnail.
+
+Why:
+
+- Content editors are not designers. They choose content and the order of
+  sections; the code owns the design.
+- The catalogue thumbnail must tell an editor exactly what the section will
+  look like on the page. A thumbnail shows one layout, so a section with
+  several layouts makes its thumbnail a lie.
+
+An exception needs Ovi's express approval before the work starts. See
+`docs/adr/0001-one-section-one-design.md`;
+`studio/schemas/blocks/one-section-one-design.test.mjs` enforces the field
+names.
+
+**Keep the section library list current.** `docs/content-model.md`, "Section
+library", is the text list of sections that content-editing agents are given.
+Whenever you add, remove, rename, or change a section, update its entry in the
+same change. `studio/schemas/blocks/section-library.test.mjs` fails when the
+list and the code name different sections.
+
 ### Development workflow
 
 Before changing workspace dependencies, Sanity schemas, GROQ queries, or development scripts, consult the relevant section of `README.md`.
@@ -72,4 +127,5 @@ Before changing workspace dependencies, Sanity schemas, GROQ queries, or develop
 ### Raster image descriptions
 
 Before syncing Raster descriptions or configuring Raster credentials, read
-`docs/agents/raster-descriptions.md`.
+`docs/agents/raster-descriptions.md`. For a few images, write each
+description yourself. Use Raster only for large batches.

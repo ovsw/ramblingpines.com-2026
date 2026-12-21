@@ -55,4 +55,6 @@ studio/backups/
 # Per-worktree development port assignment
 /.worktree-ports.json
 /.worktree-ports.json.*.tmp
+# Log of `pnpm dev:worktree --detach`
+/.worktree-dev.log
 /.page-builder-generator.lock/

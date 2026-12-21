@@ -101,7 +101,7 @@ export function HeaderNavigation({
 export function Header({ model }: { model: HeaderModel }) {
   const [open, setOpen] = useState(false);
   return (
-    <header className="site-header">
+    <header className="site-header" data-header-state="ready">
       <AlertBar alert={model.alertBar} />
       <div className="shell-top-links">
         {(model.topLinkColumns ?? []).map((column) => <nav aria-label={column.label} key={column.key}>

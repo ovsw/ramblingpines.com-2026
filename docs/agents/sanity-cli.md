@@ -52,6 +52,7 @@ The token must allow draft reads; `page:seed --apply` needs write access.
 pnpm sanity:query '*[_type == "page" && slug.current == $slug]{_id,title}' '{"slug":"getting-started"}'
 pnpm page:text getting-started
 pnpm page:text getting-started --published
+pnpm page:check starter-page
 pnpm page:seed ./example-seed.mjs
 pnpm page:seed ./example-seed.mjs --apply
 ```
@@ -60,6 +61,13 @@ pnpm page:seed ./example-seed.mjs --apply
 published documents. `page:text` prints the draft when present and otherwise
 the published page. It prints the title, description, SEO text, and section
 text in stored order. It does not resolve referenced documents.
+
+`page:check` runs Studio's own validation rules on one document, by id: the
+draft when present, otherwise the published document. It prints each error and
+warning with its field path and exits 1 when there is any. Sanity MCP and
+scripts write documents without Studio's validation, so run `page:check` on
+every document you created or changed that way, and fix every problem, before
+you hand the work over.
 
 `page:seed` prints its target and plan without writing unless `--apply` is
 present. Follow the backup rules above before applying. The seed path is

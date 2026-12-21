@@ -12,6 +12,8 @@
 import { createClient } from "@sanity/client";
 import { fileURLToPath } from "node:url";
 
+import { findUnrenderedSections } from "./unrendered-sections.mjs";
+
 const EXPECTED_DATASET = "production";
 
 // process.loadEnvFile requires Node 20.12+ / 21.7+; fail with a clear message
@@ -43,7 +45,9 @@ const client = createClient({
 });
 
 // These mirror the complete published queries used by generateStaticParams.
-const PAGES_SLUGS_QUERY = `*[_type == "page" && defined(slug)]{slug}`;
+const SECTIONS_PROJECTION = `"sections": coalesce(blocks[]{_key, _type}, [])`;
+const PAGES_SLUGS_QUERY = `*[_type == "page" && defined(slug)]{slug, ${SECTIONS_PROJECTION}}`;
+const HOME_SECTIONS_QUERY = `*[_id == "homePage" && _type == "homePage"][0]{${SECTIONS_PROJECTION}}`;
 const forbiddenMarkers = [
   // A Scaffold is a Building-phase placeholder; see components/blocks/scaffold.tsx.
   ["page builder scaffold", /<section\b[^>]*\sdata-scaffold(?:=|\s|>)/i],
@@ -62,7 +66,8 @@ function normalizeSlug(value) {
 }
 
 function routeFromSlug(slug) {
-  return `/${slug.split("/").map(encodeURIComponent).join("/")}`;
+  // The Website serves every page with a trailing slash.
+  return `/${slug.split("/").map(encodeURIComponent).join("/")}/`;
 }
 
 function findForbiddenMarkers(body) {
@@ -71,7 +76,10 @@ function findForbiddenMarkers(body) {
     .map(([label]) => label);
 }
 
-const pages = await client.fetch(PAGES_SLUGS_QUERY);
+const [pages, home] = await Promise.all([
+  client.fetch(PAGES_SLUGS_QUERY),
+  client.fetch(HOME_SECTIONS_QUERY),
+]);
 
 const pageSlugs = new Set(
   pages.flatMap(({ slug }) => {
@@ -81,6 +89,14 @@ const pageSlugs = new Set(
 );
 const knownRoutes = new Map([["/", "home"]]);
 for (const slug of pageSlugs) knownRoutes.set(routeFromSlug(slug), "page");
+// The Page Builder sections each route must draw, by route.
+const routeSections = new Map([["/", home?.sections ?? []]]);
+for (const { slug, sections } of pages) {
+  const normalized = normalizeSlug(slug?.current);
+  if (!normalized) continue;
+  const route = routeFromSlug(normalized);
+  if (!routeSections.has(route)) routeSections.set(route, sections);
+}
 let unknownSlug = `verify-no-skeleton-${crypto.randomUUID()}`;
 while (pageSlugs.has(unknownSlug))
   unknownSlug = `verify-no-skeleton-${crypto.randomUUID()}`;
@@ -123,7 +139,17 @@ async function verifyRoute(path, family, expectedStatus) {
   }
 
   if (expectedStatus === 200) {
-    if (!/<header\b[^>]*\bdata-visible="true"/i.test(body)) {
+    // A redirected route shows another page, with that page's sections.
+    const unrendered = response.redirected
+      ? []
+      : findUnrenderedSections(body, routeSections.get(path) ?? []);
+    if (unrendered.length) {
+      problems.push(`sections not shown: ${unrendered.join(", ")}`);
+    }
+    // The real header and footer mark themselves "ready"; their fallbacks
+    // (components/header/index.tsx, components/footer/index.tsx) say
+    // "unavailable".
+    if (!/<header\b[^>]*\bdata-header-state="ready"/i.test(body)) {
       problems.push("missing ready site header");
     }
     if (!/aria-label="Main navigation"/i.test(body)) {
@@ -131,9 +157,6 @@ async function verifyRoute(path, family, expectedStatus) {
     }
     if (!/<footer\b[^>]*\bdata-footer-state="ready"/i.test(body)) {
       problems.push("missing ready site footer");
-    }
-    if (!/id="site-footer-heading"/i.test(body)) {
-      problems.push("missing real site footer content");
     }
   }
 
@@ -151,7 +174,7 @@ if (failures.length) {
   process.exitCode = 1;
 } else {
   console.log(
-    `PASS: ${knownRoutes.size} known routes returned 200 with real header/footer HTML, no Scaffold sections, and no route/layout fallback markers.`,
+    `PASS: ${knownRoutes.size} known routes returned 200 with real header/footer HTML, no Scaffold sections, no section that draws nothing, and no route/layout fallback markers.`,
   );
   console.log(
     `PASS: ${unknownRoutes.size} unknown routes returned 404 with no route/layout fallback markers.`,

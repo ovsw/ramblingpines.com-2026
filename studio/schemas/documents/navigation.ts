@@ -1,5 +1,6 @@
 import { LinkIcon, Menu, PanelsTopLeft, Sparkles } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
 import { defineDestinationType } from "../blocks/shared/destination";
 import NavigationIconInput, {
   createNavigationIconPreview,
@@ -34,7 +35,7 @@ const childLink = defineType({
     defineField({
       name: "label",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "description",
@@ -103,7 +104,7 @@ const directLink = defineType({
     defineField({
       name: "label",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({ name: "destination", type: "navigationDestination" }),
   ],
@@ -119,7 +120,7 @@ const group = defineType({
     defineField({
       name: "label",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "links",
@@ -146,7 +147,7 @@ const action = defineType({
     defineField({
       name: "label",
       type: "string",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({ name: "destination", type: "navigationDestination" }),
   ],

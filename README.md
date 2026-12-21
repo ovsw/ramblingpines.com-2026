@@ -37,15 +37,17 @@ pnpm run setup
 
 Setup asks for the site name, public URL, Sanity project ID, dataset, Sanity API read token, Sanity auth token, and Studio hostname. It writes ignored `frontend/.env.local` and `studio/.env.local` files and a commit-ready `studio/.env.production` file. It does not create or change Sanity projects, datasets, CORS origins, tokens, Vercel projects, GitHub repositories, or other hosted resources.
 
-If any target environment file already exists, setup stops instead of replacing it. Use `pnpm run setup --force` only when you intend to replace all three files.
+If a local environment file already exists, setup stops instead of replacing it. Use `pnpm run setup --force` only when you intend to replace both local files. An existing `studio/.env.production` never stops setup and is never replaced, so a fresh checkout of a site that committed it keeps its saved `SANITY_STUDIO_APP_ID`; edit that file by hand.
 
-The read token powers Sanity Presentation draft previews. The auth token powers Studio-side CLI jobs and repository-scoped Sanity MCP access in Codex. Add optional integration credentials to the local env files only when the matching feature needs them. The committed environment example files list the supported names.
+The read token powers Sanity Presentation draft previews. The auth token powers Studio-side CLI jobs and repository-scoped Sanity MCP access in Codex. Add optional integration credentials to the local env files only when the matching feature needs them. The committed environment example files list the supported names. For the Raster image description sync, set `RASTER_LIBRARY_ID` in `studio/.env.local` to this Website's own Raster library, next to `RASTER_API_KEY` and `RASTER_ORG_ID`; see [Raster image descriptions](docs/agents/raster-descriptions.md).
 
 The Studio uses `studio/.env.local` to preview the local Website. A production
 Studio build uses the deployed Website URL in `studio/.env.production`. Before
 deploying again, add SANITY_STUDIO_APP_ID to that production file and commit
 it so every checkout updates the same hosted Studio. The first deployment of a
-new project creates the ID: run `pnpm deploy:studio --first` once.
+new project creates the ID: run `pnpm deploy:studio --first` once. It
+deploys to the Studio hostname setup saved as `SANITY_STUDIO_HOSTNAME` in
+`studio/.env.local`.
 
 Start both apps:
 
@@ -56,7 +58,7 @@ pnpm dev
 - Website: `http://localhost:3000`
 - Studio: `http://localhost:3333`
 
-Before using Presentation, add the Website and Studio origins to your own Sanity project's CORS settings.
+Before using Presentation, run `pnpm setup:sanity-cors` to add the Website and Studio origins to your Sanity project's CORS settings.
 
 ### Parallel worktrees
 
@@ -86,14 +88,27 @@ is reused; a busy saved port stops the launch. To select a pair explicitly:
 pnpm dev:worktree --frontend-port 3001 --studio-port 3334
 ```
 
-Run `pnpm setup:sanity-cors` to print the allowed local origins and the
-production Website origin. Add them with credentials enabled in your project's
-Sanity CORS settings. This command does not change hosted settings.
+`pnpm dev:worktree` copies a missing Website or Studio `.env.local` from the
+primary checkout first. It never overwrites an existing file.
 
-On Linux, `pnpm dev:stop` lists this repository's development servers. Use
+Add `--detach` to keep the servers running after the shell or agent that
+started them ends, for example to keep a review link alive. The command
+returns once it prints both URLs. Output goes to `.worktree-dev.log`; stop the
+servers with `pnpm dev:stop --here`.
+
+```bash
+pnpm dev:worktree --detach
+```
+
+Run `pnpm setup:sanity-cors` to add the local origins and the production
+Website origin to your Sanity project's CORS settings, with credentials
+enabled. It uses `SANITY_AUTH_TOKEN` from `studio/.env.local`, adds only the
+missing origins, and leaves existing ones unchanged.
+
+On Linux and macOS, `pnpm dev:stop` lists this repository's development servers. Use
 `pnpm dev:stop --here` to stop the current worktree's servers, `--port 3001`
 to select a server, or `--all` to stop servers across this repository's
-registered worktrees. The shutdown tool requires Linux `/proc`.
+registered worktrees.
 
 ## Optional sample content
 
@@ -118,7 +133,9 @@ Unseed removes only marked Starter sample documents and the bundled Starter samp
 The section library is minimal on purpose: a Rich Text section and a Scaffold
 placeholder. Each project copy adds its own sections with
 `pnpm page-builder:new <name>`; see `docs/agents/page-builder.md` for
-generation, previews, registration, and the Scaffold workflow.
+generation, previews, registration, and the Scaffold workflow. The current
+list of sections, with what each one is for, is in `docs/content-model.md`
+under "Section library".
 
 Pages accept nested slugs such as `about/our-team`.
 SEO sharing always uses a generated branded card. The selected sharing photo
@@ -147,6 +164,13 @@ both production builds, and the Playwright acceptance journey. Playwright uses
 real Google Chrome in headless mode. It does not record screenshots, video, or
 traces. If Chrome is missing, install it with
 `pnpm --dir frontend exec playwright install chrome`.
+
+Playwright serves the Website on this worktree's own port, the same one
+`pnpm dev:worktree` uses (saved in `.worktree-ports.json`). When another
+worktree or program holds that port, the worktree gets a new free slot. Stop
+this worktree's own dev server (`pnpm dev:stop --here`) before `pnpm verify`, which
+needs a fresh production server. CI uses port 3000; `PLAYWRIGHT_PORT=<n>`
+overrides the port.
 
 To save time, `pnpm verify` runs the type checks, lint and tests at the same
 time, and the two builds at the same time. `pnpm typegen` skips the slow schema
@@ -275,12 +299,16 @@ Run these from the repository root. They load the project, dataset, and
 pnpm sanity:query '*[_type == "page"]{_id,title}'
 pnpm page:text getting-started
 pnpm page:text getting-started --published
+pnpm page:check starter-page
 pnpm page:seed ./example-seed.mjs
 pnpm page:seed ./example-seed.mjs --apply
 ```
 
 The query includes drafts and published documents. The text command prefers
-the draft unless `--published` is given. The seed command prints a plan by
+the draft unless `--published` is given. The check command runs Studio's
+validation rules on one document by id, prints each problem with its path, and
+exits 1 on any error or warning; run it before handing over a document written
+through Sanity MCP or a script. The seed command prints a plan by
 default; `--apply` writes page and supporting drafts without publishing.
 See [the Sanity CLI guide](docs/agents/sanity-cli.md#page-tools) for seed format,
 credentials, replacement rules, and the required backup before a write.

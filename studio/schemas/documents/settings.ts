@@ -1,5 +1,6 @@
 import { Contact, Globe2, ImageIcon, Settings } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { requiredText } from "../validation/required-text";
 
 const socialLink = defineType({
   name: "socialLink",
@@ -11,7 +12,7 @@ const socialLink = defineType({
       name: "label",
       type: "string",
       description: "The network or community name shown to visitors.",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "url",
@@ -110,7 +111,7 @@ const settings = defineType({
       title: "Site name",
       type: "string",
       group: "identity",
-      validation: (rule) => rule.required(),
+      validation: (rule) => requiredText(rule),
     }),
     defineField({
       name: "logo",

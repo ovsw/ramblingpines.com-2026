@@ -98,7 +98,7 @@ export const richTextContentComponents: PortableTextProps["components"] = {
         <Link
           className={cn(
             buttonVariants({ variant: "default" }),
-            "my-2 no-underline",
+            "not-prose my-2 no-underline",
           )}
           href={href}
           rel={value.openInNewTab ? "noopener noreferrer" : undefined}

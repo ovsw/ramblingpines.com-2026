@@ -53,32 +53,66 @@ test('duplicates on either side are listed and never patched, including undescri
 });
 
 test('rejects malformed flags before contacting services', async () => {
-  for (const args of [['--library'], ['--library', '--apply'], ['--aply']]) {
+  for (const args of [['--library'], ['--library', '--apply'], ['--library', '   '], ['--aply']]) {
     await assert.rejects(syncRaster({ args, env: {} }), /Usage/);
   }
 });
 
-test('default library selection reads all asset pages and chooses the latest upload', async () => {
+function libraryRun({ args = [], library }) {
   const calls = [];
   const logs = [];
   const env = Object.fromEntries(['SANITY_STUDIO_PROJECT_ID', 'SANITY_STUDIO_DATASET', 'SANITY_AUTH_TOKEN', 'RASTER_API_KEY', 'RASTER_ORG_ID'].map(key => [key, 'test']));
+  if (library !== undefined) env.RASTER_LIBRARY_ID = library;
+  const run = syncRaster({
+    args, env, log: line => logs.push(line),
+    clientFactory: () => ({ fetch: async () => [asset('latest.jpg')] }),
+    fetchImpl: async url => {
+      calls.push(new URL(url).pathname);
+      return { ok: true, json: async () => ({ data: [{ name: 'latest', description: 'Latest image' }] }) };
+    },
+  });
+  return { run, calls, logs };
+}
+
+test('the library comes from RASTER_LIBRARY_ID and never from a library listing', async () => {
+  const f = libraryRun({ library: ' website-library ' });
+  await f.run;
+  assert.deepEqual(f.calls, ['/organizations/test/libraries/website-library/assets']);
+  assert.ok(f.logs.some(line => line.includes('Raster library "website-library" from RASTER_LIBRARY_ID')));
+  assert.ok(f.logs.includes('To patch: 1'));
+});
+
+test('--library overrides RASTER_LIBRARY_ID', async () => {
+  const f = libraryRun({ args: ['--library', 'other-library'], library: 'website-library' });
+  await f.run;
+  assert.deepEqual(f.calls, ['/organizations/test/libraries/other-library/assets']);
+  assert.ok(f.logs.some(line => line.includes('Raster library "other-library" from --library')));
+});
+
+test('with no library setting and no --library it stops, names the setting and contacts no service', async () => {
+  for (const library of [undefined, '', '  ']) {
+    const f = libraryRun({ library });
+    await assert.rejects(f.run, /RASTER_LIBRARY_ID.*--library <id>/);
+    assert.deepEqual(f.calls, []);
+  }
+});
+
+test('reads every asset page of the library', async () => {
+  const pages = [];
+  const logs = [];
+  const env = Object.fromEntries(['SANITY_STUDIO_PROJECT_ID', 'SANITY_STUDIO_DATASET', 'SANITY_AUTH_TOKEN', 'RASTER_API_KEY', 'RASTER_ORG_ID', 'RASTER_LIBRARY_ID'].map(key => [key, 'test']));
   await syncRaster({
     args: [], env, log: line => logs.push(line),
     clientFactory: () => ({ fetch: async () => [asset('latest.jpg')] }),
     fetchImpl: async url => {
-      calls.push(url);
-      const path = new URL(url);
-      let data;
-      if (path.pathname.endsWith('/libraries')) {
-        assert.equal(path.search, '');
-        data = [{ id: 'old' }, { id: 'new' }];
-      } else if (path.pathname.includes('/old/')) data = [{ name: 'old', created: 1 }];
-      else if (path.searchParams.get('page') === '1') data = Array.from({ length: 50 }, (_, i) => ({ name: `image-${i}`, created: 2 }));
-      else data = [{ name: 'latest', description: 'Latest image', created: 3 }];
+      const page = new URL(url).searchParams.get('page');
+      pages.push(page);
+      const data = page === '1'
+        ? Array.from({ length: 50 }, (_, i) => ({ name: `image-${i}` }))
+        : [{ name: 'latest', description: 'Latest image' }];
       return { ok: true, json: async () => ({ data }) };
     },
   });
-  assert.equal(calls.length, 4);
-  assert.ok(logs.some(line => line.includes('Raster library "new"')));
+  assert.deepEqual(pages, ['1', '2']);
   assert.ok(logs.includes('To patch: 1'));
 });

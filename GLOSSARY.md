@@ -42,7 +42,15 @@ The ordered section editor used to compose a page.
 
 **Section**
 
-One Page Builder unit with a Sanity schema, a GROQ projection, and a React renderer. The Starter ships a minimal section library: Rich Text and Scaffold. Every other section belongs to its own project copy.
+One entry in the Page Builder catalogue: one `_type`, one thumbnail, one design, one set of fields, with a Sanity schema, a GROQ projection, and a React renderer. A section never changes its design through a field; a second design is a second section (see `docs/adr/0001-one-section-one-design.md`). The shared section theme is colour, not a design. The Starter ships a minimal section library: Rich Text and Scaffold. Every other section belongs to its own project copy. Avoid: layout, variant, look.
+
+**Brand colour**
+
+One colour of the Website's palette, a `--brand-*` variable in `frontend/app/globals.css`. It sits outside the Tailwind theme, so no utility class exists for it. Only job tokens and section themes point at brand colours. This Website has no `--brand-*` variables yet: its job tokens hold the old site's colours directly. Avoid: palette class, raw colour.
+
+**Job token**
+
+A colour named for what it does, such as `foreground`, `link`, or `primary`: a `--color-*` variable in the Tailwind theme that points at a brand colour. Component code uses only job tokens. A section theme re-points job tokens, so one piece of markup is right on every theme.
 
 **Scaffold**
 
