@@ -19,6 +19,7 @@ import Programs, { hasProgramsContent } from "@/components/blocks/programs";
 import Lunch, { hasLunchContent } from "@/components/blocks/lunch";
 import Testimonials, { hasTestimonialsContent } from "@/components/blocks/testimonials";
 import InteractiveMap, { hasInteractiveMapContent } from "@/components/blocks/interactive-map";
+import FormsparkForm, { hasFormsparkFormContent } from "@/components/blocks/formspark-form";
 // page-builder-generator:component-imports
 import { fetchSanitySettings } from "@/sanity/lib/fetch";
 import { dataset, projectId } from "@/sanity/lib/env";
@@ -44,6 +45,7 @@ const serverFieldEditingBlockTypes = new Set<Block["_type"]>([
   "lunch",
   "testimonials",
   "interactiveMap",
+  "formsparkForm",
   // page-builder-generator:editing-types
 ]);
 
@@ -64,6 +66,7 @@ const componentMap: Partial<{
   lunch: Lunch,
   testimonials: Testimonials,
   interactiveMap: InteractiveMap,
+  formsparkForm: FormsparkForm,
   // page-builder-generator:component-map
 };
 
@@ -199,6 +202,7 @@ function isRenderableBlock(block: Block) {
   if (block._type === "lunch") return hasLunchContent(block);
   if (block._type === "testimonials") return hasTestimonialsContent(block);
   if (block._type === "interactiveMap") return hasInteractiveMapContent(block);
+  if (block._type === "formsparkForm") return hasFormsparkFormContent(block);
   // page-builder-generator:visible-blocks
   return true;
 }
