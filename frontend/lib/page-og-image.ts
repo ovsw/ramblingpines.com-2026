@@ -60,7 +60,7 @@ export function buildPageOgImageUrl({
 
   const revision = createPageOgImageRevision(title, photoUrl);
   const key = getPageOgImageKey(target);
-  const url = new URL(`/api/og/page/${getPageOgImagePath(target)}`, origin);
+  const url = new URL(`/api/og/page/${getPageOgImagePath(target)}/`, origin);
   url.searchParams.set("v", OG_IMAGE_VERSION);
   url.searchParams.set("rev", revision);
   url.searchParams.set("sig", signOgImage({ key, revision }, secret));

@@ -6,6 +6,7 @@ import {
   getPageOgImageTitle,
   type PageOgImageTarget,
 } from "@/lib/page-og-image";
+import { withTrailingSlash } from "../../../shared/content-routes";
 import { resolveSeoTitle } from "../../../shared/seo-title";
 import { sharingCardPhotoUrl } from "./image";
 const isProduction = process.env.NEXT_PUBLIC_SITE_ENV === "production";
@@ -27,7 +28,7 @@ function sharingImage(
 
 function fallbackSharingImage() {
   return sharingImage(
-    `${siteOrigin}/api/og/default`,
+    `${siteOrigin}/api/og/default/`,
     "Helpful website content",
   );
 }
@@ -97,7 +98,7 @@ export function generatePageMetadata({
         ? "noindex"
         : "index, follow",
     alternates: {
-      canonical: process.env.NEXT_PUBLIC_SITE_URL + path,
+      canonical: process.env.NEXT_PUBLIC_SITE_URL + withTrailingSlash(path),
     },
   };
 }

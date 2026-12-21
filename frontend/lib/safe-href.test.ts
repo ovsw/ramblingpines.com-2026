@@ -3,6 +3,14 @@ import { getSafeLinkHref } from "./safe-href";
 
 describe("getSafeLinkHref", () => {
   it.each([
+    ["/dates-and-rates", "/dates-and-rates/"],
+    ["/programs/day-camp?ref=home#rates", "/programs/day-camp/?ref=home#rates"],
+    ["/files/menu.pdf", "/files/menu.pdf"],
+  ])("gives the internal path %s its public form %s", (href, expected) => {
+    expect(getSafeLinkHref(href)).toBe(expected);
+  });
+
+  it.each([
     "/",
     "/service-options/",
     "#eligibility",

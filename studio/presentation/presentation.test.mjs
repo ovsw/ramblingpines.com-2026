@@ -46,5 +46,10 @@ test("unsupported document types do not expose the action", () => {
 });
 
 test("matches nested page paths when Presentation follows the preview", () => {
-  assert.equal(resolve.mainDocuments.at(-1).route, "/:slug(.+)");
+  // The first pattern keeps the ending slash of the Website URL out of the
+  // slug, so the slug filter finds the page.
+  assert.deepEqual(resolve.mainDocuments.at(-1).route, [
+    "/:slug(.+)/",
+    "/:slug(.+)",
+  ]);
 });

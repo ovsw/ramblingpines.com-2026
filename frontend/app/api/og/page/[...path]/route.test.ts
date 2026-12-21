@@ -126,7 +126,7 @@ describe("page OG image route", () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get("location")).toBe(
-      "https://example.test/api/og/default",
+      "https://example.test/api/og/default/",
     );
     consoleError.mockRestore();
   });

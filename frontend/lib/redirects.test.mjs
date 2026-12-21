@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { compileNextRedirects } from "./redirects.mjs";
 
-test("compiles permanent and temporary redirects without ending slashes", () => {
+test("compiles permanent and temporary redirects to destinations with ending slashes", () => {
   assert.deepEqual(
     compileNextRedirects([
       {
@@ -20,8 +20,8 @@ test("compiles permanent and temporary redirects without ending slashes", () => 
       },
     ]),
     [
-      { source: "/old", destination: "/new", statusCode: 301 },
-      { source: "/temp", destination: "/later", statusCode: 302 },
+      { source: "/old", destination: "/new/", statusCode: 301 },
+      { source: "/temp", destination: "/later/", statusCode: 302 },
     ],
   );
 });
@@ -40,8 +40,8 @@ test("allows shared destinations, ignores inactive records, and deduplicates ret
       { source: "/one/", destination: "/target/", permanent: "true" },
     ]),
     [
-      { source: "/one", destination: "/target", statusCode: 301 },
-      { source: "/two", destination: "/target", statusCode: 301 },
+      { source: "/one", destination: "/target/", statusCode: 301 },
+      { source: "/two", destination: "/target/", statusCode: 301 },
     ],
   );
 });

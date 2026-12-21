@@ -1,6 +1,7 @@
 import {
   isApplicationPath,
   normalizePublicPath,
+  withTrailingSlash,
 } from "../../shared/content-routes.ts";
 
 function normalizePath(value) {
@@ -61,7 +62,9 @@ export function compileNextRedirects(records) {
 
   return [...redirectsBySource].map(([source, redirect]) => ({
     source,
-    destination: redirect.destination,
+    // The destination is the public URL, so the visitor needs no second
+    // redirect. The source matches with and without the ending slash.
+    destination: withTrailingSlash(redirect.destination),
     statusCode: redirect.statusCode,
   }));
 }

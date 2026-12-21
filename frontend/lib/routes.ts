@@ -4,4 +4,5 @@ export {
   isRouteSlug,
   normalizePublicPath,
   pagePath,
+  withTrailingSlash,
 } from "../../shared/content-routes";

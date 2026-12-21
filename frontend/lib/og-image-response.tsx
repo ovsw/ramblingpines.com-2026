@@ -98,7 +98,7 @@ export function ogImageFallbackResponse(
     headers: {
       "Cache-Control": "public, max-age=300",
       Location: new URL(
-        "/api/og/default",
+        "/api/og/default/",
         process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
       ).toString(),
       "X-Content-Type-Options": "nosniff",

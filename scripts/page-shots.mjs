@@ -98,7 +98,7 @@ async function main() {
 
   const { secret } = await createPreviewSecret(client, "page-shots", studio);
   const enableUrl =
-    `${frontend}/api/draft-mode/enable?sanity-preview-secret=${encodeURIComponent(secret)}` +
+    `${frontend}/api/draft-mode/enable/?sanity-preview-secret=${encodeURIComponent(secret)}` +
     `&sanity-preview-pathname=${encodeURIComponent(`/${slug}`)}&sanity-preview-perspective=drafts`;
 
   const viewports = {
