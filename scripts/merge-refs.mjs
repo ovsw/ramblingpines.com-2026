@@ -194,6 +194,9 @@ export async function discardFailedTypegenOutput(cwd) {
   const changed = stdout.split("\n").filter(Boolean).map((line) => line.slice(3));
   if (changed.length === 0) return false;
   if (!changed.every((file) => GENERATED_FILES.includes(file))) return false;
+  console.warn(
+    `Restoring ${changed.join(" and ")} from HEAD: a typegen run did not finish, and they are regenerated next.`,
+  );
   await git(cwd, ["checkout", "HEAD", "--", ...GENERATED_FILES]);
   return true;
 }

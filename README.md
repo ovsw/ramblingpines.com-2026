@@ -108,7 +108,7 @@ missing origins, and leaves existing ones unchanged.
 On Linux and macOS, `pnpm dev:stop` lists this repository's development servers. Use
 `pnpm dev:stop --here` to stop the current worktree's servers, `--port 3001`
 to select a server, or `--all` to stop servers across this repository's
-registered worktrees. The shutdown tool requires Linux `/proc`.
+registered worktrees.
 
 ## Optional sample content
 
@@ -168,7 +168,7 @@ traces. If Chrome is missing, install it with
 Playwright serves the Website on this worktree's own port, the same one
 `pnpm dev:worktree` uses (saved in `.worktree-ports.json`). When another
 worktree or program holds that port, the worktree gets a new free slot. Stop
-this worktree's own dev server (`pnpm dev:stop`) before `pnpm verify`, which
+this worktree's own dev server (`pnpm dev:stop --here`) before `pnpm verify`, which
 needs a fresh production server. CI uses port 3000; `PLAYWRIGHT_PORT=<n>`
 overrides the port.
 

@@ -6,7 +6,9 @@ import {
   type Page,
 } from "@playwright/test";
 
-// The smoke runs against `next start` after `next build`. Routes come from the
+// `pnpm verify` and CI run the smoke against `next start` after `next build`.
+// A plain `pnpm test:smoke` reuses this worktree's dev server when one runs.
+// Routes come from the
 // built site's sitemap, so a new page or page type is tested without editing
 // this file, and an editor who renames a slug cannot break CI.
 

@@ -46,7 +46,7 @@ One entry in the Page Builder catalogue: one `_type`, one thumbnail, one design,
 
 **Brand colour**
 
-One colour of the Website's palette, a `--brand-*` variable in `frontend/app/globals.css`. It sits outside the Tailwind theme, so no utility class exists for it. Only job tokens and section themes point at brand colours. Avoid: palette class, raw colour.
+One colour of the Website's palette, a `--brand-*` variable in `frontend/app/globals.css`. It sits outside the Tailwind theme, so no utility class exists for it. Only job tokens and section themes point at brand colours. This Website has no `--brand-*` variables yet: its job tokens hold the old site's colours directly. Avoid: palette class, raw colour.
 
 **Job token**
 

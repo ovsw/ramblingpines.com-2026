@@ -203,7 +203,14 @@ Editors choose which content belongs together. Code owns the visual rules.
 
 ## Colour
 
-Colour has two layers in `frontend/app/globals.css`:
+This Website keeps the colours of the old ramblingpines.com. Its
+`frontend/app/globals.css` has the shadcn job tokens with literal values. It
+does not have the `--brand-*` layer or the named jobs `link`, `link-hover`,
+`prose-link`, `primary-hover`, `mark` and `scrim` that the text below names;
+use `text-primary`, `bg-primary` and the other tokens that `globals.css`
+defines. The rest of the rule applies.
+
+In the Starter, colour has two layers in `frontend/app/globals.css`:
 
 1. **Brand colours** (`--brand-*` in `:root`): the Website's palette. They
    sit outside `@theme`, so Tailwind makes no utility classes for them. A new

@@ -63,13 +63,26 @@ export async function copyMissingEnvFiles({ worktreeRoot }) {
     );
     return [];
   }
-  console.log(`Missing ${missing.join(" and ")}; copying from ${primaryRoot}.`);
+  // A file the primary checkout lacks cannot be copied. Warn and go on, so a
+  // worktree configured through the shell's environment still starts.
+  const available = missing.filter((file) =>
+    existsSync(path.join(primaryRoot, file)),
+  );
+  const absent = missing.filter((file) => !available.includes(file));
+  if (absent.length > 0) {
+    console.warn(
+      `Missing ${absent.join(" and ")} here and in ${primaryRoot}; ` +
+        "starting with the shell's environment for them.",
+    );
+  }
+  if (available.length === 0) return [];
+  console.log(`Missing ${available.join(" and ")}; copying from ${primaryRoot}.`);
   await copyApprovedEnv({
     sourceRoot: primaryRoot,
     destinationRoot: worktreeRoot,
-    paths: missing,
+    paths: available,
   });
-  return missing;
+  return available;
 }
 
 /**

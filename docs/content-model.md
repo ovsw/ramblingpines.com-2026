@@ -39,7 +39,7 @@ has one.
   page.
 
 - `muxVideoHero` (Video Hero). A full-width video with a heading, an
-  introduction and up to three buttons. Home page only.
+  introduction and up to three buttons.
 - `programs` (Programs). Four cards, each with an icon, a title, an age range
   and a link to a camp program.
 - `testimonials` (Testimonials). Quotes from parents, each with a name.
